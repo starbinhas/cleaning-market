@@ -1,10 +1,23 @@
-from app.repositories.product_repository import search_products
+from app.services.product_service import search_catalog
 
 
 def main():
-    search_term = input("Search for a product: ")
+    query = input("Search for a product: ")
 
-    products = search_products(search_term)
+    available_only = (
+        input("Only available products? [y/N]: ")
+        .strip()
+        .lower() == "y"
+    )
+
+    try:
+        products = search_catalog(
+            query=query,
+            available_only=available_only,
+        )
+    except ValueError as error:
+        print(error)
+        return
 
     if not products:
         print("No products found.")

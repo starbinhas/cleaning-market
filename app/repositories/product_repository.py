@@ -6,6 +6,7 @@ from app.models.product import ProductSearchResult
 def search_products(
     search_term: str,
     limit: int = 10,
+    available_only: bool = False,
 ) -> list[ProductSearchResult]:
     search_term = search_term.strip()
 
@@ -40,6 +41,10 @@ def search_products(
                 OR c.name ILIKE %s
             )
         GROUP BY p.id, c.name
+        HAVING (
+            NOT %s
+            OR COALESCE(SUM(sm.quantity_change), 0) > 0
+        )
         ORDER BY p.name, p.id
         LIMIT %s
     """
@@ -48,7 +53,14 @@ def search_products(
         with connection.cursor(row_factory=dict_row) as cursor:
             cursor.execute(
                 query,
-                (pattern, pattern, pattern, pattern, limit),
+                (
+                    pattern,
+                    pattern,
+                    pattern,
+                    pattern,
+                    available_only,
+                    limit
+                ),
             )
 
             rows = cursor.fetchall()
